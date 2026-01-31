@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CoughSense AI</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f8fb;
+            margin: 0
+        }
+
+        header {
+            background: #1e88e5;
+            color: #fff;
+            padding: 15px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .1)
+        }
+
+        .btn {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px
+        }
+
+        .record {
+            background: #43a047;
+            color: #fff
+        }
+
+        .upload {
+            background: #1e88e5;
+            color: #fff
+        }
+
+        .reset {
+            background: #e53935;
+            color: #fff
+        }
+
+        .status {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f1f1f1;
+            font-size: 18px
+        }
+
+        .green {
+            color: #2e7d32
+        }
+
+        .yellow {
+            color: #f9a825
+        }
+
+        .red {
+            color: #c62828
+        }
+
+        .white {
+            color: #555
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center
+        }
+
+        th {
+            background: #e3f2fd
+        }
+
+        /* Graph */
+        .graph-wrap {
+            margin-top: 25px
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin: 8px 0
+        }
+
+        .bar-label {
+            width: 90px
+        }
+
+        .bar {
+            height: 22px;
+            border-radius: 6px;
+            transition: .3s
+        }
+
+        .w {
+            background: #e0e0e0
+        }
+
+        .g {
+            background: #4caf50
+        }
+
+        .y {
+            background: #fbc02d
+        }
+
+        .r {
+            background: #e53935
+        }
+
+        .count {
+            margin-left: 8px;
+            font-weight: bold
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            color: gray;
+            font-size: 12px
+        }
+    </style>
+</head>
+
+<body>
+    <header>🫁 CoughSense AI Dashboard</header>
+
+    <div class="container">
+        <h3>อัปโหลดหรือบันทึกเสียงไอ</h3>
+        <button class="btn record" onclick="fakeAnalyze()">🎤 Record</button>
+        <button class="btn upload" onclick="fakeAnalyze()">📁 Upload</button>
+        <button class="btn reset" onclick="resetAll()">♻️ Reset</button>
+
+        <div class="status" id="status">สถานะ: 🟢 พร้อมใช้งาน</div>
+
+        <div class="result" id="result">ระดับความเสี่ยง: —<br>คำแนะนำ: —</div>
+
+        <h3>กราฟความรุนแรง</h3>
+        <div class="graph-wrap">
+            <div class="bar-row">
+                <div class="bar-label">ขาว</div>
+                <div class="bar w" id="bw" style="width:0%"></div>
+                <div class="count" id="cw">0</div>
+            </div>
+            <div class="bar-row">
+                <div class="bar-label">เขียว</div>
+                <div class="bar g" id="bg" style="width:0%"></div>
+                <div class="count" id="cg">0</div>
+            </div>
+            <div class="bar-row">
+                <div class="bar-label">เหลือง</div>
+                <div class="bar y" id="by" style="width:0%"></div>
+                <div class="count" id="cy">0</div>
+            </div>
+            <div class="bar-row">
+                <div class="bar-label">แดง</div>
+                <div class="bar r" id="br" style="width:0%"></div>
+                <div class="count" id="cr">0</div>
+            </div>
+        </div>
+
+        <h3>ประวัติ</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>เวลา</th>
+                    <th>ผลลัพธ์</th>
+                </tr>
+            </thead>
+            <tbody id="history">
+                <tr>
+                    <td colspan="2">ยังไม่มีข้อมูล</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <footer>* เป็นการคัดกรองเบื้องต้น ไม่ใช่วินิจฉัย</footer>
+
+    <script>
+        let counts = { white: 0, green: 0, yellow: 0, red: 0 };
+
+        function fakeAnalyze() {
+            const status = document.getElementById("status");
+            const result = document.getElementById("result");
+            const history = document.getElementById("history");
+            status.innerText = "สถานะ: 🟡 กำลังวิเคราะห์...";
+            setTimeout(() => {
+                const levels = ["ปกติ", "เสี่ยงปานกลาง", "ควรพบแพทย์"];
+                const colors = ["green", "yellow", "red"];
+                const recs = ["ดูแลสุขภาพตามปกติ", "ควรเฝ้าระวังอาการ", "แนะนำให้ไปพบแพทย์"];
+                const i = Math.floor(Math.random() * 3);
+
+                status.innerText = "สถานะ: 🔴 วิเคราะห์เสร็จ";
+                result.innerHTML = `<span class="${colors[i]}">ระดับความเสี่ยง: ${levels[i]}</span><br>คำแนะนำ: ${recs[i]}`;
+
+                const now = new Date().toLocaleTimeString();
+                if (history.innerText.includes("ยังไม่มีข้อมูล")) history.innerHTML = "";
+                history.innerHTML += `<tr><td>${now}</td><td>${levels[i]}</td></tr>`;
+
+                // update graph
+                if (i == 0) counts.green++;
+                if (i == 1) counts.yellow++;
+                if (i == 2) counts.red++;
+                updateGraph();
+            }, 2000);
+        }
+
+        function updateGraph() {
+            const total = counts.white + counts.green + counts.yellow + counts.red || 1;
+            setBar("bw", "cw", counts.white, total);
+            setBar("bg", "cg", counts.green, total);
+            setBar("by", "cy", counts.yellow, total);
+            setBar("br", "cr", counts.red, total);
+        }
+
+        function setBar(barId, countId, val, total) {
+            document.getElementById(barId).style.width = (val / total * 100) + "%";
+            document.getElementById(countId).innerText = val;
+        }
+
+        function resetAll() {
+            document.getElementById("history").innerHTML = `<tr><td colspan="2">ยังไม่มีข้อมูล</td></tr>`;
+            document.getElementById("status").innerText = "สถานะ: 🟢 พร้อมใช้งาน";
+            document.getElementById("result").innerHTML = "ระดับความเสี่ยง: —<br>คำแนะนำ: —";
+            counts = { white: 0, green: 0, yellow: 0, red: 0 };
+            updateGraph();
+        }
+    </script>
+</body>
+
+</html>
